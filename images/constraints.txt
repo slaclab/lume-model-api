@@ -1,0 +1,23 @@
+# PyPI pins shared by every side image. The base image copies this file to
+# /etc/lume-image/constraints.txt, and side Dockerfiles install with
+#   pip install -c /etc/lume-image/constraints.txt -c /app/constraints.txt ...
+# so a side pin that disagrees with one here fails the build.
+#
+# Non-PyPI pins (Miniforge, Python, EPICS Base) are ARG defaults in images/Dockerfile.
+
+# EPICS (p4p brings pvxslibs and epicscorelibs; see the EPICS spike in shared-image-lineage-plan.md)
+p4p==4.3.0
+pvxslibs==1.5.3
+epicscorelibs==7.0.10.99.0.2
+pyepics==3.5.10
+
+# lume-model-api runtime
+lume-base==0.6.0
+pydantic==2.13.4
+fastapi==0.141.1
+numpy==2.5.5
+prometheus-client==0.26.0
+
+# lume-pva: upstream main, for the variable handlers the PVA sink uses (accepted plan decision 10).
+# Install with --no-deps so pcaspy and pvua are not pulled in.
+lume-pva @ git+https://github.com/lume-science/lume-pva.git@5bc3a9af7ed1c966658d51d975c4cb4ed190a313
