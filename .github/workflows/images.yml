@@ -10,10 +10,15 @@
 name: images
 
 on:
+  # The demo image installs this checkout's lume-model-api, so package and schema changes
+  # also run the side smoke test.
   pull_request:
     paths:
       - "images/**"
       - ".github/workflows/images.yml"
+      - "lume_model_api/**"
+      - "pyproject.toml"
+      - "openapi.json"
   push:
     branches: [main]
     # GitHub skips path filters for tag pushes, so every v* tag builds.
@@ -71,6 +76,15 @@ jobs:
 
       - name: Smoke test
         run: docker run --rm lume-model-api-base:ci bash /etc/lume-image/smoke_base.sh
+
+      # A side image in miniature: base plus this checkout's lume-model-api and the demo model.
+      # The `default` builder uses the docker driver, which can see the image loaded above;
+      # the buildx builder set up earlier cannot.
+      - name: Side smoke test (demo image)
+        run: |
+          docker buildx build --builder default --load -f images/demo.Dockerfile \
+            --build-arg BASE_IMAGE=lume-model-api-base:ci -t lume-model-api-demo:ci .
+          docker run --rm lume-model-api-demo:ci python /etc/lume-image/smoke_side.py
 
       - name: Log in to GitHub Container Registry
         if: github.event_name == 'push'

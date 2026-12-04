@@ -11,6 +11,9 @@ and their own model packages on top.
 | `Dockerfile` | the base image. Non-PyPI pins (Miniforge, Python, EPICS Base) are `ARG` defaults. |
 | `constraints.txt` | PyPI pins shared by every side image, copied into the image at `/etc/lume-image/constraints.txt` |
 | `smoke_base.sh` | checks run in CI against the built image, also copied to `/etc/lume-image/` |
+| `smoke_side.py` | shared smoke test that each side repo's CI runs against its own image, shipped at `/etc/lume-image/smoke_side.py` |
+| `pip_check.sh` | `pip check` that tolerates lume-pva's pcaspy and pvua requirements. Side Dockerfiles use it in place of a bare `pip check`. |
+| `demo.Dockerfile` | the smallest side image (base, this checkout's lume-model-api, the demo model), so CI can run `smoke_side.py` |
 
 ## Build and test locally
 
@@ -19,7 +22,23 @@ amd64 only, matching the cluster.
 ```bash
 docker build --platform linux/amd64 -t lume-model-api-base images/
 docker run --rm --platform linux/amd64 lume-model-api-base bash /etc/lume-image/smoke_base.sh
+
+docker build --platform linux/amd64 -f images/demo.Dockerfile -t lume-model-api-demo .
+docker run --rm --platform linux/amd64 lume-model-api-demo python /etc/lume-image/smoke_side.py
 ```
+
+## What a side image's CI runs
+
+```bash
+docker run --rm <side-image> python /etc/lume-image/smoke_side.py
+```
+
+It checks that pcaspy and pvua are absent, that `pip_check.sh` passes and that
+`lume_pva.variables` imports. It then starts lume-model-api as an eval pod and as a live pod on
+the synthetic source. It checks `/healthz`, the model list, an evaluate, that eval refuses
+`machine-snapshot`, and two live stream frames. It also compares the served OpenAPI schema with
+the `openapi.json` committed at the commit lume-model-api was installed from. `LUME_MODELS`
+defaults to `demo`, and `SMOKE_STARTUP_TIMEOUT` (default 300 s) covers real models.
 
 ## Tags
 

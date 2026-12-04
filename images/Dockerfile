@@ -54,7 +54,8 @@ ENV PATH=/opt/conda/epics/bin/linux-x86_64:/opt/conda/bin:$PATH \
     PIP_NO_CACHE_DIR=1 \
     PIP_ROOT_USER_ACTION=ignore
 
-COPY constraints.txt smoke_base.sh /etc/lume-image/
+# pip_check.sh and smoke_side.py are for the side images, so each runs the version matching its base.
+COPY constraints.txt pip_check.sh smoke_base.sh smoke_side.py /etc/lume-image/
 
 RUN python -m pip install -c /etc/lume-image/constraints.txt p4p \
  && python -m pip check \

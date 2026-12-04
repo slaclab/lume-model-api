@@ -47,7 +47,7 @@ with Server(providers=[{'SMOKE:BASE': pv}]):
 " &
 SRV_PID=$!
 sleep 2
-pvget -w 3 SMOKE:BASE | grep -q 1.5 && pass "pvget reads a p4p PV" || fail "pvget against p4p server"
+grep -q 1.5 <<<"$(pvget -w 3 SMOKE:BASE)" && pass "pvget reads a p4p PV" || fail "pvget against p4p server"
 wait "$SRV_PID"
 
 printf 'base smoke test passed\n'
