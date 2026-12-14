@@ -57,6 +57,10 @@ jobs:
         uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5.10.0
         with:
           images: ${{ env.IMAGE }}
+          # The default, latest=auto, adds :latest to every semver tag. Bare latest is never
+          # published, and the overwrite check below would fail every release after the first.
+          flavor: |
+            latest=false
           tags: |
             type=sha,enable=${{ github.ref == 'refs/heads/main' }}
             type=semver,pattern={{version}}
