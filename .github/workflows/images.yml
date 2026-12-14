@@ -72,6 +72,7 @@ jobs:
           load: true
           push: false
           tags: lume-model-api-base:ci
+          labels: ${{ steps.meta.outputs.labels }}
           cache-from: ${{ inputs.no-cache && '' || 'type=gha' }}
           cache-to: type=gha,mode=max
           platforms: linux/amd64
@@ -110,20 +111,24 @@ jobs:
             fi
           done
 
-      # Cache hit from the build step above, so this only pushes the layers.
+      # Pushes the image the smoke tests ran on. A second build could re-resolve apt and conda
+      # packages on a cache miss and publish an untested image.
       - name: Push image
         id: push
         if: github.event_name == 'push'
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
-        with:
-          context: images
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-          platforms: linux/amd64
-          provenance: false
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          if [ -z "$TAGS" ]; then
+            echo "::error::No tags to push. Release tags must be v<semver>, e.g. v0.2.0."
+            exit 1
+          fi
+          for tag in $TAGS; do
+            docker tag lume-model-api-base:ci "$tag"
+            docker push "$tag"
+          done
+          first="$(printf '%s\n' "$TAGS" | head -n1)"
+          echo "digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$first" | cut -d@ -f2)" >> "$GITHUB_OUTPUT"
 
       # Side Dockerfiles pin FROM by tag and digest, so print both where they are easy to copy.
       - name: Job summary
