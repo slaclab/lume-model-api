@@ -7,12 +7,18 @@
 #
 # EPICS comes from conda-forge epics-base plus PyPI p4p, not a source build. See the EPICS
 # spike result in shared-image-lineage-plan.md section 3.
+# The tag moves, so the digest pins the OS layer. Bump with
+#   docker buildx imagetools inspect debian:bookworm-slim
+ARG DEBIAN_IMAGE=debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
 ARG MINIFORGE_VERSION=26.9.4-2
+# From the release's Miniforge3-<version>-Linux-x86_64.sh.sha256. Bump with the version.
+ARG MINIFORGE_SHA256=bbaf16b3897da24c4be50315934ba74848f617b4495982841d6a0a60e0edbbdf
 ARG PYTHON_VERSION=3.12
 ARG EPICS_BASE_VERSION=7.0.10.0
 
-FROM --platform=linux/amd64 debian:bookworm-slim
+FROM --platform=linux/amd64 ${DEBIAN_IMAGE}
 ARG MINIFORGE_VERSION
+ARG MINIFORGE_SHA256
 ARG PYTHON_VERSION
 ARG EPICS_BASE_VERSION
 
@@ -31,6 +37,7 @@ RUN apt-get update \
 
 RUN curl -fsSL -o /tmp/miniforge.sh \
         "https://github.com/conda-forge/miniforge/releases/download/${MINIFORGE_VERSION}/Miniforge3-${MINIFORGE_VERSION}-Linux-x86_64.sh" \
+ && echo "${MINIFORGE_SHA256}  /tmp/miniforge.sh" | sha256sum -c - \
  && bash /tmp/miniforge.sh -b -p /opt/conda \
  && rm /tmp/miniforge.sh \
  && /opt/conda/bin/conda config --system --add channels conda-forge \

@@ -6,8 +6,9 @@ the version that matches its base tag:
     docker run --rm <side-image> python /etc/lume-image/smoke_side.py
 
 It checks the installed packages, then starts lume-model-api twice in the container, as an
-eval pod and as a live pod on the synthetic source, and exercises both over HTTP. Standard
-library only, so it needs nothing the side image might not have.
+eval pod and as a live pod on the synthetic source, and exercises both over HTTP. It needs no
+test dependencies beyond the image: the standard library, plus lume-pva and p4p for the import
+check.
 
 Environment:
     LUME_MODELS             models to host (default `demo`, which needs only lume-base)
@@ -106,7 +107,7 @@ def serve(role: str, port: int, extra_env: dict[str, str]):
     )
     try:
         yield f"http://127.0.0.1:{port}", process
-    except SystemExit:
+    except BaseException:
         log.seek(0)
         print(f"--- {role} log ---\n{log.read()}--- end {role} log ---", flush=True)
         raise

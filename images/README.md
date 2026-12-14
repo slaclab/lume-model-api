@@ -42,10 +42,13 @@ defaults to `demo`, and `SMOKE_STARTUP_TIMEOUT` (default 300 s) covers real mode
 
 ## Tags
 
-CI (`.github/workflows/images.yml`) builds and runs `smoke_base.sh` on every PR that touches
-`images/`. It pushes:
+CI (`.github/workflows/images.yml`) builds the base, runs `smoke_base.sh` and runs `smoke_side.py`
+on the demo image for every PR that touches `images/`, `lume_model_api/`, `pyproject.toml`,
+`openapi.json` or the workflow. The demo image installs this checkout's lume-model-api, so a
+package or schema change is tested against the base too. It pushes:
 
-- `sha-<7>` on a push to `main` that changes `images/`, for dev testing before a release
+- `sha-<7>` on a push to `main` that changes `images/` or the workflow, for dev testing before a
+  release
 - `<version>` when lume-model-api is tagged `v<version>`. Side images `FROM` this tag only.
 
 Tags are never overwritten. The workflow fails rather than re-push an existing tag. The job
@@ -53,7 +56,8 @@ summary prints each tag with its digest, ready to copy into a side Dockerfile's 
 
 ## Bumping a pin
 
-1. Edit the `ARG` default in `Dockerfile` or the line in `constraints.txt`.
+1. Edit the `ARG` default in `Dockerfile` or the line in `constraints.txt`. A Miniforge bump
+   also needs `MINIFORGE_SHA256`, from the release's `.sha256` file.
 2. Build and run the smoke test locally, as above.
 3. Open a PR. CI builds and smoke-tests it. Sara or Gopika reviews every `images/` PR.
 4. After merge, CI pushes `sha-<7>`. Try it in a side image before tagging a release.
@@ -63,6 +67,10 @@ summary prints each tag with its digest, ready to copy into a side Dockerfile's 
 A constraints change affects every side image, because side builds apply this file as well as
 their own. A side pin that disagrees with one here makes `pip install` fail, which is the
 intended drift guard.
+
+The Debian image is pinned by digest (`DEBIAN_IMAGE`), but `apt-get install` takes the current
+bookworm packages at build time. A rebuild of the same commit can therefore pick up Debian
+updates to the apt packages, never a different OS layer.
 
 ## Why conda-forge EPICS and not a source build
 
