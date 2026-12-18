@@ -108,14 +108,19 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # Only a "not found" answer lets the push go ahead. A timeout, auth error or GHCR outage
+      # fails the job, so a lookup that can't answer never counts as "tag doesn't exist".
       - name: Refuse to overwrite an existing tag
         if: github.event_name == 'push'
         env:
           TAGS: ${{ steps.meta.outputs.tags }}
         run: |
           for tag in $TAGS; do
-            if docker buildx imagetools inspect "$tag" >/dev/null 2>&1; then
+            if out="$(docker buildx imagetools inspect "$tag" 2>&1)"; then
               echo "::error::$tag already exists in GHCR. Tags are immutable; tag a new version instead."
+              exit 1
+            elif ! grep -qiE 'not found|manifest unknown' <<<"$out"; then
+              echo "::error::could not tell whether $tag exists: $out"
               exit 1
             fi
           done
