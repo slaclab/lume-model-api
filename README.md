@@ -118,6 +118,8 @@ field, making an optional field required, or moving a path needs `/api/v2`. See
 - [Adding a model](docs/maintainer/ADDING_A_MODEL.md): hosting a virtual-accelerator model or any
   other `LUMEModel`
 - [Deploying](docs/maintainer/DEPLOY.md): image, Kubernetes, sizing, scaling, probes
+- [Shared base image](images/README.md): the base the accelerator and photon images build
+  `FROM`, its pins, tags and smoke tests, and how to bump a pin
 - [Changing the API](docs/maintainer/CHANGING_THE_API.md): the additive-only rule and how to
   regenerate `openapi.json`
 - [To do](docs/maintainer/TODO.md): open work, starting with the demo deploy and what's blocked on
